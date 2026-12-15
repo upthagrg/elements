@@ -14,6 +14,85 @@ One of these future abilities will be a dynamicly genreated HTML engine (maybe i
 #include "Oxygen.hpp"
 
 namespace Xeon {
+#pragma region Xevents
+    //The XEvents system allows the end programmer to make their own unique functions that are responsive to the web browser.
+    //The XEvent is effectively a controlled function pointer to a function that takes in XEventParameters and return a string. 
+    //The XEventParameters are a unified way to pass in paramters to all functions with one definition of input but any set of paramters the programmer needs.
+    //The string returned is the HTTP and HTML the function returns to the web browser. It could be a full page or a smaller bit for doc element. 
+
+    //XEventParameters manage the paramters for an XEvent. They are referenced by a string index and are themsleves always strings. 
+    //Presence, and conversion to and from string are up to the end developer
+    class XEventParameters {
+    private:
+        std::unordered_map<string, string> parms;
+    public:
+        XEventParameters();
+        XEventParameters(const XEventParameters&);
+        ~XEventParameters();
+        void AddParameter(string);
+        void SetParameterValue(string, string);
+        bool TryGetParameter(string, string&);
+        string& operator[](string index);
+    };
+    XEventParameters::XEventParameters() {}
+    XEventParameters::~XEventParameters() {
+        parms.clear();
+    }
+    XEventParameters::XEventParameters(const XEventParameters& copy) {
+        parms = copy.parms;
+    }
+    void XEventParameters::AddParameter(string parm) {
+        parms[parm] = "";
+    }
+    void XEventParameters::SetParameterValue(string parm, string value) {
+        parms[parm] = value;
+    }
+    bool XEventParameters::TryGetParameter(string parm, string& value) {
+        if (parms.contains(parm)) {
+            value = parms[parm];
+            return true;
+        }
+        else {
+            return false;
+        }
+    }
+    string& XEventParameters::operator[](string index) {
+        return parms[index];
+    }
+
+    //XEvents hold addresses to functions that return string (HTTP & HTML) that take in XEventParamter objects
+    using XEvent = string(*)(XEventParameters*);
+
+    //XEventEngine allows to registering of XEvents (end developer written functions) to a list of available functions the Xeon will have access to
+    class XEventEngine {
+    private:
+        std::unordered_map<string, XEvent> XEvents;
+    public:
+        XEventEngine();
+        XEventEngine(const XEventEngine&);
+        ~XEventEngine();
+        XEvent& operator[](string index);
+        bool RegisterXEvent(string, XEvent);
+    };
+    XEventEngine::XEventEngine() {}
+    XEventEngine::XEventEngine(const XEventEngine& copydata) {
+        XEvents = copydata.XEvents;
+    }
+    XEventEngine::~XEventEngine() {
+        XEvents.clear();
+    }
+    XEvent& XEventEngine::operator[](string index) {
+        return XEvents[index];
+    }
+    bool XEventEngine::RegisterXEvent(string EventName, XEvent Function) {
+        if (XEvents.contains(EventName)) { return false; }
+        else if (Function == NULL) { return false; }
+        else {
+            XEvents[EventName] = Function;
+            return true;
+        }
+    }
+#pragma endregion
 #pragma region Enum
     enum DataTypes
     {
@@ -360,6 +439,7 @@ namespace Xeon {
         int DataTypeEnm = HTML;
         string compare = "";
         string Line;
+        bool IsXEvent = false;
         bool IsGETRequest = false;
         O2::O2Data Response;
         bool ReturnIndexHtml = false;
@@ -374,6 +454,15 @@ namespace Xeon {
         std::regex File_Extension_ico_Regex("\\.(?:ico)$");
         std::regex File_Extension_mp4_Regex("\\.(?:mp4)$");
 
+        string X_Event_Prefix = "?event=XEvent";
+        string X_Event_Event_Base_prefix = "EVENT";
+        string X_Event_X_Event_Base_prefix = "XEVENT";
+        string X_Event_X_Event_Value_prefix = "VALUE";
+        string X_Event_requested = "";
+        string X_Event_value = "";
+
+
+
         string Requested_File;
         vector<string> Filter;
         O2::HTTPEngine HTTPEngine;
@@ -383,6 +472,7 @@ namespace Xeon {
         vector<string> Tokens = TokenizeString(Request, "\n", Filter);
         //TODO: build a find for an ID for the session, if not found build one and redirect, maybe better for harness
         bool reset = true;
+        bool is_base_path = true;
         if (Tokens.size() > 0) {
             Tokens = TokenizeString(Tokens[0], " /", Filter);
             for (int i = 0; i < Tokens.size(); i++) {
@@ -390,162 +480,211 @@ namespace Xeon {
                 if (to_upper(compare) == "GET") {
                     IsGETRequest = true;
                 }
-                if (to_upper(compare) != "GET" && to_upper(compare) != "HTTP" && !std::regex_search(compare, File_Extension_Regex)) {
-                    if (Requested_File == "") {
-                        Requested_File.append(Path);
+                if (compare.length() >= X_Event_Prefix.length() && compare.substr(0, X_Event_Prefix.length()) == X_Event_Prefix) {
+                    IsXEvent = true;
+                    vector<string> XEventTokens = TokenizeString(compare, "?-=&", Filter);
+                    for (int x = 0; x < XEventTokens.size(); x++) {
+                        if (to_upper(XEventTokens[x]) == X_Event_Event_Base_prefix) { continue; }
+                        else if (to_upper(XEventTokens[x]) == X_Event_X_Event_Base_prefix) {
+                            if (x < XEventTokens.size()-1) {
+                                X_Event_requested = XEventTokens[x + 1];
+                                if(x < XEventTokens.size() - 3 && (to_upper(XEventTokens[x + 2]) == X_Event_X_Event_Value_prefix)) {
+                                    X_Event_value = XEventTokens[x + 3];
+                                }
+                                else {
+                                    break;
+                                }
+                            }
+                            else {
+                                break;
+                            }
+                        }
                     }
-                    Requested_File.append(Tokens[i]);
-                    Requested_File.append("\\");
                 }
-                if (std::regex_search(compare, File_Extension_Regex)) {
-                    Requested_File.append(Path);
-                    Requested_File.append(Tokens[i]);
-                    reset = false;
-                }
-                if (std::regex_search(compare, File_Extension_jpg_Regex)) {
-                    HTTPEngine.SetContentType(O2::HTTPContentType::JPEG);
-                }
-                else if (std::regex_search(compare, File_Extension_png_Regex)) {
-                    HTTPEngine.SetContentType(O2::HTTPContentType::PNG);
-                }
-                else if (std::regex_search(compare, File_Extension_ico_Regex)) {
-                    HTTPEngine.SetContentType(O2::HTTPContentType::ICO);
-                }
-                else if (std::regex_search(compare, File_Extension_mp4_Regex)) {
-                    HTTPEngine.SetContentType(O2::HTTPContentType::MP4);
+                if (!IsXEvent) {
+                    if (to_upper(compare) != "GET" && to_upper(compare) != "HTTP" && !std::regex_search(compare, File_Extension_Regex)) {
+                        if (Requested_File == "") {
+                            Requested_File.append(Path);
+                        }
+                        Requested_File.append(Tokens[i]);
+                        Requested_File.append("\\");
+                        is_base_path = false;
+                    }
+                    if (std::regex_search(compare, File_Extension_Regex)) {
+                        if (is_base_path) {
+                            Requested_File.append(Path);
+                        }
+                        Requested_File.append(Tokens[i]);
+                        reset = false;
+                    }
+                    if (std::regex_search(compare, File_Extension_jpg_Regex)) {
+                        HTTPEngine.SetContentType(O2::HTTPContentType::JPEG);
+                    }
+                    else if (std::regex_search(compare, File_Extension_png_Regex)) {
+                        HTTPEngine.SetContentType(O2::HTTPContentType::PNG);
+                    }
+                    else if (std::regex_search(compare, File_Extension_ico_Regex)) {
+                        HTTPEngine.SetContentType(O2::HTTPContentType::ICO);
+                    }
+                    else if (std::regex_search(compare, File_Extension_mp4_Regex)) {
+                        HTTPEngine.SetContentType(O2::HTTPContentType::MP4);
+                    }
                 }
                 if (to_upper(compare) == "HTTP") { break; }
             }
         }
 
-        if (IsGETRequest) {
-            if (reset) {
-                Requested_File = "";
+        if (IsXEvent) {
+            HTTPEngine.SetStatus(O2::HTTPStatus::OK);
+            string X_EVENT_DATA = "";
+            X_EVENT_DATA = "<!DOCTYPE html><html><head><title>X EVENT TRIGGERED</title></head><body>"; 
+            if (to_upper(X_Event_requested) == "CARDA") {
+                X_EVENT_DATA = X_EVENT_DATA + "<h1>X EVENT A TRIGGERED</h1>";
+                X_EVENT_DATA = X_EVENT_DATA + "<p>" + decodeURISpaces(X_Event_value) + "</p></body></html>";
             }
-            if (Requested_File == "") {
-                for (int i = 1; i < Tokens.size(); i++) {
-                    if (Tokens[i] != "HTTP") {
-                        RequestedPath.append(Tokens[i]);
+            else if(to_upper(X_Event_requested) == "CARDB") {
+                X_EVENT_DATA = X_EVENT_DATA + "<h1>X EVENT B TRIGGERED</h1>";
+                X_EVENT_DATA = X_EVENT_DATA + "<p>" + decodeURISpaces(X_Event_value) + "</p></body></html>";
+            }
+            else {
+                X_EVENT_DATA = X_EVENT_DATA + "<h1>X EVENT TRIGGERED</h1>";
+                X_EVENT_DATA = X_EVENT_DATA + "<p>An X - Event has been triggered.</p></body> </html>";
+            }
+            HTTPEngine.SetContentLength(X_EVENT_DATA.length());
+            Response.AddData(HTTPEngine.BuildHttpMessage(true));
+            Content.SetData(X_EVENT_DATA.c_str(), X_EVENT_DATA.length()); //Convert data to binary
+            Response.AddData(Content);//Add the binary content to the reponse
+        }
+        else {
+            if (IsGETRequest) {
+                if (reset) {
+                    Requested_File = "";
+                }
+                if (Requested_File == "") {
+                    for (int i = 1; i < Tokens.size(); i++) {
+                        if (Tokens[i] != "HTTP") {
+                            RequestedPath.append(Tokens[i]);
+                        }
+                        else {
+                            ReturnFolder = true;
+                            break;
+                        }
+                    }
+                    //attempt to load index.html
+                    Requested_File.append(Path);
+                    if (RequestedPath == "") {
+                        ReturnIndexHtml = true;
+                        ReturnFolder = false;
+                        Requested_File.append("index.html");
+                    }
+
+                    //if that does not exist, attempt to build an index
+
+                }
+                if (XDebug) {
+                    string msg = "";
+                    msg.append("File: ");
+                    msg.append(Requested_File);
+                    MyBase.Display(msg);
+                }
+
+                HTTPEngine.SetConnection(O2::HTTPConnection::CLOSED);
+
+                //Get Content from file
+                if (!ReturnFolder) {
+                    File = fopen(Requested_File.c_str(), "rb");
+                    if (!File && ReturnIndexHtml) {
+                        ReturnFolder = true;
+                    }
+                    if (!ReturnFolder) {
+                        if (!File) {
+                            HTTPEngine.SetStatus(O2::HTTPStatus::NOTFOUND);
+                            Requested_File = "";
+                            Requested_File.append(Path);
+                            Requested_File.append("\Resources\ContentNotFound.html");
+                            File = fopen(Requested_File.c_str(), "rb");
+                        }
+                        if (!File) {
+                            string NotFoundPage = "<!DOCTYPE html><html><head><title>404 Not Found</title></head><body><h1>404 Not Found</h1><p>The page you are looking for could not be found.</p></body></html>";
+                            HTTPEngine.SetContentLength(NotFoundPage.length());
+                            Response.AddData(HTTPEngine.BuildHttpMessage(true));
+                            Content.SetData(NotFoundPage.c_str(), NotFoundPage.length()); //Convert data to binary
+                            Response.AddData(Content);//Add the binary content to the reponse
+                        }
+                        else {
+                            fseek(File, 0, SEEK_END);
+                            FileSize = ftell(File);
+                            fseek(File, 0, SEEK_SET);
+
+                            HTTPEngine.SetContentLength(FileSize);
+
+                            Response.AddData(HTTPEngine.BuildHttpMessage(true)); //Add the HTTP Headers to the response
+                            char* FileData = new char[FileSize]; //TODO: this might be the memort leaks
+                            memset(FileData, '\0', FileSize);
+
+                            int BytesRead = 0;
+                            do {
+                                BytesRead = fread(FileData, 1, FileSize, File);
+                            } while (BytesRead > 0);
+                            fclose(File);
+
+                            Content.SetData(FileData, FileSize); //Convert data to binary
+                            delete[] FileData;
+                            Response.AddData(Content);//Add the binary content to the reponse
+                        }
+                    }
+                }
+                if (ReturnFolder) {
+                    Requested_File = Path;
+                    Requested_File.append(RequestedPath);
+                    string index = BuildIndex(Requested_File);
+                    if (index != "") {
+                        HTTPEngine.SetContentLength(index.length());
+                        Response.AddData(HTTPEngine.BuildHttpMessage(true));
+                        Content.SetData(index.c_str(), index.length()); //Convert data to binary
+                        Response.AddData(Content);//Add the binary content to the reponse
+                        HTTPEngine.SetStatus(O2::HTTPStatus::OK);
                     }
                     else {
-                        ReturnFolder = true;
-                        break;
-                    }
-                }
-                //attempt to load index.html
-                Requested_File.append(Path);
-                if (RequestedPath == "") {
-                    ReturnIndexHtml = true;
-                    ReturnFolder = false;
-                    Requested_File.append("index.html");
-                }
-
-                //if that does not exist, attempt to build an index
-
-            }
-            if (XDebug) {
-                string msg = "";
-                msg.append("File: ");
-                msg.append(Requested_File);
-                MyBase.Display(msg);
-            }
-
-            HTTPEngine.SetConnection(O2::HTTPConnection::CLOSED);
-
-            //Get Content from file
-            if (!ReturnFolder) {
-                File = fopen(Requested_File.c_str(), "rb");
-                if (!File && ReturnIndexHtml) {
-                    ReturnFolder = true;
-                }
-                if (!ReturnFolder) {
-                    if (!File) {
                         HTTPEngine.SetStatus(O2::HTTPStatus::NOTFOUND);
                         Requested_File = "";
                         Requested_File.append(Path);
-                        Requested_File.append("ContentNotFound.html");
+                        Requested_File.append("\Resources\ContentNotFound.html");
                         File = fopen(Requested_File.c_str(), "rb");
-                    }
-                    if (!File) {
-                        string NotFoundPage = "<!DOCTYPE html><html><head><title>404 Not Found</title></head><body><h1>404 Not Found</h1><p>The page you are looking for could not be found.</p></body></html>";
-                        HTTPEngine.SetContentLength(NotFoundPage.length());
-                        Response.AddData(HTTPEngine.BuildHttpMessage(true));
-                        Content.SetData(NotFoundPage.c_str(), NotFoundPage.length()); //Convert data to binary
-                        Response.AddData(Content);//Add the binary content to the reponse
-                    }
-                    else {
-                        fseek(File, 0, SEEK_END);
-                        FileSize = ftell(File);
-                        fseek(File, 0, SEEK_SET);
+                        if (!File) {
+                            string NotFoundPage = "<!DOCTYPE html><html><head><title>404 Not Found</title></head><body><h1>404 Not Found</h1><p>The page you are looking for could not be found.</p></body></html>";
+                            HTTPEngine.SetContentLength(NotFoundPage.length());
+                            Response.AddData(HTTPEngine.BuildHttpMessage(true));
+                            Content.SetData(NotFoundPage.c_str(), NotFoundPage.length()); //Convert data to binary
+                            Response.AddData(Content);//Add the binary content to the reponse
+                        }
+                        else {
+                            fseek(File, 0, SEEK_END);
+                            FileSize = ftell(File);
+                            fseek(File, 0, SEEK_SET);
 
-                        HTTPEngine.SetContentLength(FileSize);
+                            HTTPEngine.SetContentLength(FileSize);
 
-                        Response.AddData(HTTPEngine.BuildHttpMessage(true)); //Add the HTTP Headers to the response
-                        char* FileData = new char[FileSize]; //TODO: this might be the memort leaks
-                        memset(FileData, '\0', FileSize);
+                            Response.AddData(HTTPEngine.BuildHttpMessage(true)); //Add the HTTP Headers to the response
+                            char* FileData = new char[FileSize]; //TODO: this might be the memort leaks
+                            memset(FileData, '\0', FileSize);
 
-                        int BytesRead = 0;
-                        do {
-                            BytesRead = fread(FileData, 1, FileSize, File);
-                        } while (BytesRead > 0);
-                        fclose(File);
+                            int BytesRead = 0;
+                            do {
+                                BytesRead = fread(FileData, 1, FileSize, File);
+                            } while (BytesRead > 0);
+                            fclose(File);
 
-                        Content.SetData(FileData, FileSize); //Convert data to binary
-                        delete[] FileData;
-                        Response.AddData(Content);//Add the binary content to the reponse
-                    }
-                }
-            }
-            if (ReturnFolder) {
-                Requested_File = Path;
-                Requested_File.append(RequestedPath);
-                string index = BuildIndex(Requested_File);
-                if (index != "") {
-                    HTTPEngine.SetContentLength(index.length());
-                    Response.AddData(HTTPEngine.BuildHttpMessage(true));
-                    Content.SetData(index.c_str(), index.length()); //Convert data to binary
-                    Response.AddData(Content);//Add the binary content to the reponse
-                    HTTPEngine.SetStatus(O2::HTTPStatus::OK);
-                }
-                else {
-                    HTTPEngine.SetStatus(O2::HTTPStatus::NOTFOUND);
-                    Requested_File = "";
-                    Requested_File.append(Path);
-                    Requested_File.append("ContentNotFound.html");
-                    File = fopen(Requested_File.c_str(), "rb");
-                    if (!File) {
-                        string NotFoundPage = "<!DOCTYPE html><html><head><title>404 Not Found</title></head><body><h1>404 Not Found</h1><p>The page you are looking for could not be found.</p></body></html>";
-                        HTTPEngine.SetContentLength(NotFoundPage.length());
-                        Response.AddData(HTTPEngine.BuildHttpMessage(true));
-                        Content.SetData(NotFoundPage.c_str(), NotFoundPage.length()); //Convert data to binary
-                        Response.AddData(Content);//Add the binary content to the reponse
-                    }
-                    else {
-                        fseek(File, 0, SEEK_END);
-                        FileSize = ftell(File);
-                        fseek(File, 0, SEEK_SET);
-
-                        HTTPEngine.SetContentLength(FileSize);
-
-                        Response.AddData(HTTPEngine.BuildHttpMessage(true)); //Add the HTTP Headers to the response
-                        char* FileData = new char[FileSize]; //TODO: this might be the memort leaks
-                        memset(FileData, '\0', FileSize);
-
-                        int BytesRead = 0;
-                        do {
-                            BytesRead = fread(FileData, 1, FileSize, File);
-                        } while (BytesRead > 0);
-                        fclose(File);
-
-                        Content.SetData(FileData, FileSize); //Convert data to binary
-                        delete[] FileData;
-                        Response.AddData(Content);//Add the binary content to the reponse
+                            Content.SetData(FileData, FileSize); //Convert data to binary
+                            delete[] FileData;
+                            Response.AddData(Content);//Add the binary content to the reponse
+                        }
                     }
                 }
             }
-        }
-        else {
-            ErrorAndDie(404, "Method not supported");
+            else {
+                ErrorAndDie(404, "Method not supported");
+            }
         }
 
         O2::O2Data FinalResponse = Response;
@@ -572,7 +711,7 @@ namespace Xeon {
         WebServer(int, int, int, bool);
     };
 
-    WebServer::WebServer() : Server_Base(GetIP(), "0.0.0.0", 80, 20, MB(512), 0) {}
+    WebServer::WebServer() : Server_Base(GetIP(), "0.0.0.0", 8080, 20, MB(512), 0) {}
 
     WebServer::WebServer(int allowed_backlog, int buffer_size, int workerthreads, bool auto_start) : Server_Base(GetIP(), "0.0.0.0", 80, allowed_backlog, buffer_size, workerthreads) {
         if (auto_start) {
@@ -650,6 +789,7 @@ namespace Xeon {
         int Backlog = 1;
         int Buffer = KB(32);
         int Threads = 0;
+        int UseDefault = -1;
         bool Fail;
         char Next;
         int AdditionalLogging = -1;
@@ -658,25 +798,40 @@ namespace Xeon {
         MyBase.Display("Welcome to the Xeon Set Up Wizard");
         do {
             Fail = false;
-            Threads = GetIntInput("How many worker threads would you like?", true, false, true);
-            if (Threads < 0 || Threads > 8) {
-                MyBase.Display("threads must be between 0 and 8"); //TOOD: make a hydrogen base CPU info object to get max threads
+            UseDefault = GetIntInput("Would you like to use the default configuration? (2 workers, no additional logging, 60 second timeout, .\\ServerFiles\\ base path) \n1 - Yes\n2 - No?", true, false, true);
+            if (UseDefault > 2) {
+                MyBase.Display("Please enter 1-Yes\nor\n2-No");
                 Fail = true;
             }
         } while (Fail);
-        do {
+        if (UseDefault == 1) {
+            Threads = 2;
+            AdditionalLogging = 2;
+            PollTimeOut = 60;
+        }
+        else {
+            do {
+                Fail = false;
+                Threads = GetIntInput("How many worker threads would you like?", true, false, true);
+                if (Threads < 0 || Threads > 8) {
+                    MyBase.Display("threads must be between 0 and 8"); //TOOD: make a hydrogen base CPU info object to get max threads
+                    Fail = true;
+                }
+            } while (Fail);
+            do {
+                Fail = false;
+                AdditionalLogging = GetIntInput("Would you like additional logging?\n1-Yes\n2-No", true, false, false);
+                if (AdditionalLogging > 2) {
+                    MyBase.Display("Please enter 1-Yes\nor\n2-No");
+                    Fail = true;
+                }
+            } while (Fail);
+            PollTimeOut = GetIntInput("What should the timeout be in seconds?", true, false, false);
             Fail = false;
-            AdditionalLogging = GetIntInput("Would you like additional logging?\n1-Yes\n2-No", true, false, false);
-            if (AdditionalLogging > 2) {
-                MyBase.Display("Please enter 1-Yes\nor\n2-No"); 
-                Fail = true;
+            int changepath = GetIntInput("Would you like to change the base path?\n1-Yes\n2-No", true, false, false);
+            if (changepath == 1) {
+                NewPath = GetStringInput("Enter the new base path");
             }
-        } while (Fail);
-        PollTimeOut = GetIntInput("What should the timeout be in seconds?", true, false, false);
-        Fail = false;
-        bool changepath = GetBoolInput("Would you like to change the base path?");
-        if (changepath) {
-            NewPath = GetStringInput("Enter the new base path");
         }
 
 

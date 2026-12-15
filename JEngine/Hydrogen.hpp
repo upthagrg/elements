@@ -350,6 +350,23 @@ bool CharacterIn(const char* Chars, char check) {
     }
     return false;
 }
+
+string decodeURISpaces(string message) {
+    string retmessage;
+    string  workingmessage = "";
+    for (int i = 0; i < message.length(); i++) {
+        if (message[i] == '%' && ((i + 2) < message.length()) && (message[i+1] == '2') && (message[i+2] == '0')) {
+            i = i + 2;
+            workingmessage += ' ';
+        }
+        else {
+            workingmessage += message[i];
+        }
+    }
+    retmessage = workingmessage;
+    return retmessage;
+}
+
 vector<StringTokenWithIndex> TokenizeStringWithIndex(string input, const char* delim, vector<string> filter) {
     bool Done = false;
     StringTokenWithIndex Item;
