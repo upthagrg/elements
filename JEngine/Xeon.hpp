@@ -445,7 +445,6 @@ namespace Xeon {
         }
     }
     void Xeon_Base::HandleXEvent(string event, XEventParameters parameters) {
-        //HERE2
         HTTPEngine->SetStatus(O2::HTTPStatus::OK);
         string X_EVENT_DATA = ProcessXEvent(event, parameters);
         if (X_EVENT_DATA == "") {
@@ -521,7 +520,9 @@ namespace Xeon {
         bool IsXEvent = false;
         bool IsGETRequest = false;
         Response = new O2::O2Data();
+        MyBase.AddPointer((void*)Response, "Xeon Server_Base::BuildResponse");
         Content = new bin();
+        MyBase.AddPointer((void*)Content, "Xeon Server_Base::BuildResponse");
         bool ReturnIndexHtml = false;
         bool ReturnFolder = false;
         FILE* File;
@@ -591,6 +592,7 @@ namespace Xeon {
         string Requested_File;
         vector<string> Filter;
         HTTPEngine = new O2::HTTPEngine();
+        MyBase.AddPointer((void*)HTTPEngine, "Xeon Server_Base::BuildResponse");
         HTTPEngine->SetServerVersion(SERVER_VERSION);
         HTTPEngine->SetStatus(O2::HTTPStatus::OK);
         HTTPEngine->SetContentType(O2::HTTPContentType::HTML);
@@ -777,7 +779,6 @@ namespace Xeon {
         }
 
         if (IsXEvent) {
-            //HERE3
             XEventParameters parms;
             parms.AddParameter("PARMNAME");
             parms["PARMNAME"] = "DATA";
@@ -916,6 +917,9 @@ namespace Xeon {
             }
         }
         O2::O2Data FinalResponse = *Response;
+        MyBase.DeletePointer((void*)Response);
+        MyBase.DeletePointer((void*)Content);
+        MyBase.DeletePointer((void*)HTTPEngine);
         delete Response;
         delete Content;
         delete HTTPEngine;
