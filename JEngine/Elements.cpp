@@ -15,16 +15,16 @@ string getnumber(Xeon::XEventParameters* values) {
 
 int main() {
 
-    Xeon::XEventEngine Engine;
-    Engine.RegisterXEvent("getnumber", getnumber);
-    Xeon::XEventParameters Parms;
-    Parms["number"] = "five";
+    //Xeon::XEventEngine Engine;
+    //Engine.RegisterXEvent("getnumber", getnumber);
+    //Xeon::XEventParameters Parms;
+    //Parms["number"] = "five";
 
-    Engine["getnumber"](&Parms);
+    //Engine["getnumber"](&Parms);
 
-    MyBase.Display("Number " + Engine["getnumber"](&Parms));
+    //MyBase.Display("Number " + Engine["getnumber"](&Parms));
 
-    //Xeon::XeonSetupWizard();
+    Xeon::XeonSetupWizard();
     //string testjason = "{\"name\":\"john\", \"age\":30, \"car\":null, \"obj\":{\"name2\":\"adam\" \"ob2\":{\"n3\":\"bill\"}},\"sex\":m}";
     //string testjason2 = "{\"name\":\"john\", \"age\":30, \"car\":null, \"obj\":{\"name2\":\"adam\" \"ob2\":{\"n3\":\"bill\"}}}";
     //string testjason3 = "{\"name\":\"john\", \"age\":30, \"car\":null, \"petnamearray\":[\"jax\",\"dakota\",\"nova\"],\"sex\":m}";

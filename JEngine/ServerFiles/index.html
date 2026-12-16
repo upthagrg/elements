@@ -16,7 +16,7 @@
     header {
       background: #4a90e2;
       color: #fff;
-      padding: 20px;
+      padding: 10px 20px;
       text-align: center;
       box-shadow: 0 2px 6px rgba(0,0,0,0.15);
       position: relative;
@@ -24,9 +24,13 @@
     h1, h2 {
       margin: 0 0 10px;
     }
+
+    header p {
+      margin: 0;
+    }
     main {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 20px;
       padding: 20px;
       max-width: 1200px;
@@ -104,7 +108,9 @@
     }
     /* Viewport Card */
     #viewport {
-      min-height: 200px;
+      min-height: 420px;
+      grid-column: span 2;
+      grid-row: span 2;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -199,97 +205,356 @@
       0% { transform: scale(1); opacity: 1; }
       100% { transform: scale(1.5); opacity: 0.5; }
     }
-    /* Gear dropdown */
-    #gearIcon {
-      position: fixed;
-      top: 15px;
-      left: 15px;
-      font-size: 28px;
-      cursor: pointer;
-      z-index: 10000;
-      color: #003366;
-      user-select: none;
+
+/* Gear Icon */
+#gearIcon img {
+    width: 26px;
+    height: 26px;
+    filter: brightness(0) invert(1);
+    cursor: pointer;
+}
+
+#gearIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    font-size: 26px;
+    line-height: 26px;
+    cursor: pointer;
+    color: white;
+    user-select: none;
+    flex-shrink: 0;
+}
+/* Gear Dropdown */
+#gearOptions {
+    display: none;
+    background: #34495e;
+    padding: 15px;
+    margin: 0 10px 15px;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+#gearOptions.active {
+    display: block;
+}
+
+#gearOptions label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: white;
+}
+
+#gearOptions select,
+#gearOptions button {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 5px 0 10px;
+}
+
+body.dark #gearOptions {
+    background: #222;
+}
+
+/* Sidebar Header */
+#sidebarHeader {
+    display: flex;
+    align-items: center;
+    padding: 10px 15px;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+#sidebarHeader h2 {
+    margin: 0;
+    padding: 0;
+    font-size: 20px;
+    line-height: 26px;
+    white-space: nowrap;
+}
+
+/* Left Sidebar */
+#sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 220px;
+    height: 100vh;
+    background: #2c3e50;
+    color: white;
+    padding: 20px 0;
+    box-sizing: border-box;
+    z-index: 1000;
+    box-shadow: 2px 0 6px rgba(0,0,0,0.2);
+}
+
+#sidebar > h2 {
+    text-align: center;
+    padding: 10px;
+    margin-bottom: 20px;
+    color: white;
+}
+
+#sidebar a {
+    display: block;
+    padding: 14px 20px;
+    color: #ecf0f1;
+    text-decoration: none;
+    font-size: 15px;
+    transition: background 0.2s;
+}
+
+#sidebar a:hover {
+    background: #34495e;
+    color: white;
+}
+
+/* Shift main page content to accommodate sidebar */
+body {
+    margin-left: 220px;
+}
+
+/* Adjust header and main content */
+header {
+    margin-left: 0;
+}
+
+body.dark #sidebar {
+    background: #151515;
+}
+
+body.dark #sidebar a:hover {
+    background: #333;
+}
+
+    /* Responsive layout: keep the viewport and cards readable on smaller screens */
+    @media (max-width: 1000px) {
+      main {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      #viewport {
+        grid-column: span 2;
+        grid-row: auto;
+        min-height: 320px;
+      }
     }
-    #gearOptions {
-      position: fixed;
-      top: 60px;
-      left: 15px;
-      background: #fff;
-      border-radius: 12px;
-      padding: 15px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-      display: none;
-      z-index: 10000;
-      width: 200px;
+
+    @media (max-width: 650px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      #viewport {
+        grid-column: span 1;
+        min-height: 280px;
+      }
     }
-    body.dark #gearOptions {
-      background: #2c2c2c;
-      color: #ddd;
-      border: 1px solid #555;
-    }
-    #gearOptions select, #gearOptions button {
-      width: 100%;
-      margin-bottom: 10px;
-    }
+      /* Popup Modal */
+      .modal-overlay {
+          display: none;
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.6);
+          z-index: 9000;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+          box-sizing: border-box;
+      }
+
+          .modal-overlay.active {
+              display: flex;
+          }
+
+      .modal-window {
+          background: white;
+          color: #333;
+          width: 90%;
+          max-width: 900px;
+          height: 85vh;
+          max-height: 85vh;
+          border-radius: 12px;
+          box-shadow: 0 5px 25px rgba(0,0,0,0.4);
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+      }
+
+      .modal-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 12px 20px;
+          background: #4a90e2;
+          color: white;
+      }
+
+          .modal-header h2 {
+              margin: 0;
+          }
+
+          .modal-header button {
+              background: transparent;
+              color: white;
+              font-size: 20px;
+              padding: 2px 8px;
+              margin: 0;
+          }
+
+      .modal-content {
+          width: 100%;
+          height: 70vh;
+          border: none;
+          display: block;
+          flex: 1;
+          background: white;
+      }
+
+      body.dark .modal-window {
+          background: #2c2c2c;
+          color: #ddd;
+      }
+
+      .modal-cancel {
+          background: #777;
+      }
+
+          .modal-cancel:hover {
+              background: #555;
+          }
+
+      .modal-save {
+          background: #27ae60;
+      }
+
+          .modal-save:hover {
+              background: #219150;
+          }
+
+      body.dark .modal-footer {
+          background: #222;
+          border-color: #444;
+      }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Interactive Modular Example</h1>
-    <p>A clean design with CSS, JavaScript, and a live viewport</p>
-  </header>
+    <!-- Left Sidebar -->
+    <nav id="sidebar">
 
-  <!-- Gear Icon -->
-  <div id="gearIcon" onclick="toggleGearOptions()">⚙️</div>
-  <!-- Gear Dropdown Options -->
-  <div id="gearOptions">
-    <label for="spinnerChoice">Spinner Type:</label>
-    <select id="spinnerChoice" onchange="setSpinnerType(this.value)">
-      <option value="ring" selected>Ring Spinner</option>
-      <option value="dual">Dual Ring</option>
-      <option value="dots">Bouncing Dots</option>
-      <option value="pulse">Pulsing Dot</option>
-      <option value="bar">Loading Bar</option>
-    </select>
-    <button onclick="toggleDarkMode()">Toggle Dark Mode</button>
-  </div>
+        <!-- Sidebar Header -->
+        <div id="sidebarHeader">
+            <div id="gearIcon" onclick="toggleGearOptions()"><img src="\Resources\Icons\Cog.svg" alt="Settings"></div>
+            <h2>Navigation</h2>
+        </div>
 
-  <main>
-      <!-- Viewport Card -->
-      <div class="card" id="viewport">
-          <p>👋 Welcome! Click a button on another card to update this viewport.</p>
-      </div>
+        <!-- Gear Dropdown Options -->
+        <div id="gearOptions">
+            <label for="spinnerChoice">Spinner Type:</label>
+            <select id="spinnerChoice" onchange="setSpinnerType(this.value)">
+                <option value="ring" selected>Ring Spinner</option>
+                <option value="dual">Dual Ring</option>
+                <option value="dots">Bouncing Dots</option>
+                <option value="pulse">Pulsing Dot</option>
+                <option value="bar">Loading Bar</option>
+            </select>
 
-      <!-- AJAX Card -->
-      <!-- Generate Random Name -->
-      <div class="card">
-          <h2>Display Name</h2>
+            <button onclick="toggleDarkMode()">Toggle Dark Mode</button>
+        </div>
 
-          <label for="ajaxInputA">Enter new name:</label><br>
-          <input type="text" id="ajaxInputA" placeholder="Type new name..." />
-          <br><br>
-          <button onclick="fetchFromServerWithSinlgeValue('ajaxInputA', 'CardA')">Display a new name</button>
-      </div>
+        <!-- Navigation Links -->
+        <a href="rules.html">📖 Rules</a>
+        <a href="about.html">ℹ️ About</a>
 
-      <!-- AJAX Card 2 -->
-      <div class="card">
-          <h2>Display Random Name</h2>
-          <button onclick="fetchFromServerWithNoValue('CardB')">Get Random Name</button>
-      </div>
+        <a href="" onclick="fetchFromServerWithNoValue('getcharactersheet', 'popup'); return false;">
+            📋 Character Sheet
+        </a>
 
-  </main>
+        <a href="http://localhost:80/">
+            🏠 Home For Real
+        </a>
+        <a href="http://localhost:80/?event=XEvent-home">
+            🏠 Home Event
+        </a>
+        <a href="" onclick="fetchFileFromServer('index.html', 'popup'); return false;">
+            🏠 Home Modal
+        </a>
+        <a href="https://www.google.com/">
+            🏠 Google
+        </a>
 
-  <footer>
-    <p>&copy; 2025 My Interactive Example Page</p>
-  </footer>
+    </nav>
+    <header>
+        <h1>Interactive Xeon Example</h1>
+        <p>A good baseplate for Xeon applications</p>
+    </header>
 
-  <!-- Busy Overlay -->
-  <div id="busyOverlay">
-    <div class="spinner"></div>
-  </div>
+    <main>
+        <!-- Viewport Card -->
+        <div class="card" id="viewport">
+            <p>👋 Welcome! Click a button on another card to update this viewport.</p>
+        </div>
 
-  <script>
-    function toggleDarkMode() {
+        <!-- AJAX Card -->
+        <!-- Generate Random Name -->
+        <div class="card">
+            <h2>Display Name</h2>
+
+            <label for="ajaxInputA">Enter new name:</label><br>
+            <input type="text" id="ajaxInputA" placeholder="Type new name..." />
+            <br><br>
+            <button onclick="fetchFromServerWithMultipleValues('CardA', [{id:'ajaxInputA', name: 'ajaxInputA'}])">Display a new name</button>
+        </div>
+
+        <!-- AJAX Card 2 -->
+        <div class="card">
+            <h2>Random Names</h2>
+            <button onclick="fetchFromServerWithNoValue('getrandommalename')">Get Random Male Name</button>
+            <button onclick="fetchFromServerWithNoValue('getrandomfemalename')">Get Random Female Name</button>
+        </div>
+
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Xeon Server Example Page</p>
+    </footer>
+
+    <!-- Popup Modal -->
+    <div id="responseModal" class="modal-overlay" onclick="closeResponsePopup(event)">
+        <div class="modal-window">
+
+            <div class="modal-header">
+                <h2>Server Response</h2>
+                <button onclick="closeResponsePopup()">✕</button>
+            </div>
+
+            <iframe id="responseModalFrame"
+                    class="modal-content"
+                    title="Server Response">
+            </iframe>
+
+            <div class="modal-footer">
+                <button class="modal-cancel" onclick="closeResponsePopup()">
+                    Cancel
+                </button>
+
+                <button class="modal-save" onclick="saveResponsePopup('savecharactersheet')">
+                    Save
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Busy Overlay -->
+    <div id="busyOverlay">
+        <div class="spinner"></div>
+    </div>
+
+    <script>function toggleDarkMode() {
       document.body.classList.toggle("dark");
     }
 
@@ -342,9 +607,7 @@
       document.getElementById("busyOverlay").classList.remove("active");
     }
 
-    function fetchFromServerWithNoValue(eventName) {
-      //const inputId = eventName === "CardA" ? "ajaxInputA" : "ajaxInputB";
-      //const value = document.getElementById(inputId).value;
+    function fetchFromServerWithNoValue(eventName, target = "viewport") {
       const url = "http://localhost:80/?event=XEvent-" + eventName;
 
       showOverlay();
@@ -356,7 +619,7 @@
           return response.text();
         })
         .then(html => {
-          updateViewport(html);
+            displayServerResponse(html, target);
         })
         .catch(error => {
           updateViewport("❌ Error fetching from server: " + error.message);
@@ -366,54 +629,176 @@
         });
       }
 
-      function fetchFromServerWithSinlgeValue(inputId, eventName) {
-          //const inputId = eventName === "CardA" ? "ajaxInputA" : "ajaxInputB";
-          const value = document.getElementById(inputId).value;
-          const url = "http://localhost:80/?event=XEvent-" + eventName + "&value=" + encodeURIComponent(value);
+      function fetchFileFromServer(filename, target = "viewport") {
+      const url = "http://localhost:80/" + filename;
 
-          showOverlay();
-          fetch(url)
-              .then(response => {
-                  if (!response.ok) {
-                      throw new Error("Network response was not ok: " + response.statusText);
-                  }
-                  return response.text();
-              })
-              .then(html => {
-                  updateViewport(html);
-              })
-              .catch(error => {
-                  updateViewport("❌ Error fetching from server: " + error.message);
-              })
-              .finally(() => {
-                  hideOverlay();
-              });
+      showOverlay();
+      fetch(url)
+        .then(response => {
+          if (!response.ok) {
+            throw new Error("Network response was not ok: " + response.statusText);
+          }
+          return response.text();
+        })
+        .then(html => {
+            displayServerResponse(html, target);
+        })
+        .catch(error => {
+          updateViewport("❌ Error fetching from server: " + error.message);
+        })
+        .finally(() => {
+          hideOverlay();
+        });
       }
+
+    function fetchFromServerWithMultipleValues(eventName, inputs, target = "viewport") {
+    const params = new URLSearchParams();
+
+    // Preserve the event name exactly as before
+    params.append("event", "XEvent-" + eventName);
+
+    // Loop through all supplied inputs
+    inputs.forEach(input => {
+        const element = document.getElementById(input.id);
+
+        if (!element) {
+            throw new Error("Element not found: " + input.id);
+        }
+
+        params.append("ValueName",input.name);
+        params.append("Value",element.value);
+    });
+
+    const url = "http://localhost:80/?" + params.toString();
+
+    showOverlay();
+
+    fetch(url)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Network response was not ok: " + response.statusText);
+            }
+            return response.text();
+        })
+.then(html => {
+    displayServerResponse(html, target);
+})
+        .catch(error => {
+            updateViewport("❌ Error fetching from server: " + error.message);
+        })
+        .finally(() => {
+            hideOverlay();
+        });
+}
 
     function testOverlay() {
       showOverlay();
       setTimeout(hideOverlay, 5000);
     }
 
-    // --- Counter ---
-    let counter = 0;
-    function changeCounter(amount) {
-      counter += amount;
-      document.getElementById("counterValue").innerText = counter;
+    // --- Gear Dropdown ---
+function toggleGearOptions() {
+    const options = document.getElementById("gearOptions");
+    options.classList.toggle("active");
+}
+ // --- Modal/popup Window Target ---
+function displayServerResponse(html, target = "viewport") {
+
+    if (target === "popup") {
+        const frame = document.getElementById("responseModalFrame");
+
+        frame.srcdoc = html;
+
+        document.getElementById("responseModal").classList.add("active");
     }
-    function resetCounter() {
-      counter = 0;
-      document.getElementById("counterValue").innerText = counter;
+    else {
+        updateViewport(html);
     }
-    function sendCounter() {
-      updateViewport("🔢 Counter value: " + counter);
+}
+
+function closeResponsePopup(event) {
+
+    // Only close when clicking the background or close button
+    if (event && event.target !== event.currentTarget) {
+        return;
     }
 
-    // --- Gear Dropdown ---
-    function toggleGearOptions() {
-      const options = document.getElementById("gearOptions");
-      options.style.display = options.style.display === "block" ? "none" : "block";
-    }
-  </script>
+    document.getElementById("responseModal").classList.remove("active");
+
+    // Clear popup contents
+    document.getElementById("responseModalFrame").srcdoc = "";
+}
+
+function saveResponsePopup(eventName) {
+
+    const inputs = getIframeInputs();
+
+    const params = new URLSearchParams();
+
+    params.append("event", "XEvent-" + eventName);
+
+    inputs.forEach(input => {
+        params.append("ValueName", input.name);
+        params.append("Value", input.value);
+    });
+
+    const url = "http://localhost:80/?" + params.toString();
+
+    showOverlay();
+
+    fetch(url)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(response.statusText);
+            }
+
+            return response.text();
+        })
+        .then(html => {
+
+            // Update the original page's viewport
+            updateViewport(html);
+
+            // Close the popup
+            closeResponsePopup();
+        })
+        .catch(error => {
+            alert("Save failed: " + error.message);
+        })
+        .finally(() => {
+            hideOverlay();
+        });
+}
+
+function getIframeData() {
+
+    const frame = document.getElementById("responseModalFrame");
+    const doc = frame.contentDocument;
+
+    return {
+        characterName: doc.getElementById("Charactername").value,
+    };
+}
+
+function getIframeInputs() {
+
+    const frame = document.getElementById("responseModalFrame");
+    const doc = frame.contentDocument;
+
+    const inputs = [];
+
+    doc.querySelectorAll("input, select, textarea").forEach(element => {
+
+        if (!element.id) return;
+
+        inputs.push({
+            id: element.id,
+            name: element.name || element.id,
+            value: element.value
+        });
+    });
+
+    return inputs;
+}</script>
 </body>
 </html>

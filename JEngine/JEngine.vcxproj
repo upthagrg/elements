@@ -158,29 +158,16 @@
     <ClInclude Include="Xeon.hpp" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="ServerFiles\GPT\index2.html" />
-    <None Include="ServerFiles\GPT\index3.html" />
-    <None Include="ServerFiles\GPT\index4.html" />
-    <None Include="ServerFiles\GPT\index5.html" />
-    <None Include="ServerFiles\GPT\index6.html" />
-    <None Include="ServerFiles\GPT\index7.html" />
-    <None Include="ServerFiles\GPT\Index8.html" />
-    <None Include="ServerFiles\GPT\index9.html" />
     <None Include="ServerFiles\index.html" />
+    <None Include="ServerFiles\index2.html" />
     <None Include="ServerFiles\Resources\ContentNotFound.html" />
-    <None Include="ServerFiles\Resources\Goodbye.html" />
-    <None Include="ServerFiles\Resources\Hello.html" />
+    <None Include="ServerFiles\Resources\Icons\cog.svg" />
     <None Include="ServerFiles\Resources\index_old.html" />
+    <None Include="ServerFiles\Resources\InternalServerError.html" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="ServerFiles\favicon.ico" />
     <Image Include="ServerFiles\Resources\favicon.ico" />
-    <Image Include="ServerFiles\Resources\Stevie.jpg" />
-    <Image Include="ServerFiles\Resources\Tree.jpeg" />
-    <Image Include="ServerFiles\Resources\vet.png" />
-  </ItemGroup>
-  <ItemGroup>
-    <Text Include="ServerFiles\Resources\TEST.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

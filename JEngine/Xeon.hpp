@@ -73,6 +73,7 @@ namespace Xeon {
         ~XEventEngine();
         XEvent& operator[](string index);
         bool RegisterXEvent(string, XEvent);
+        bool EventExists(string);
     };
     XEventEngine::XEventEngine() {}
     XEventEngine::XEventEngine(const XEventEngine& copydata) {
@@ -92,6 +93,10 @@ namespace Xeon {
             return true;
         }
     }
+    bool XEventEngine::EventExists(string EventName) {
+        if (XEvents.contains(EventName)) { return true; }
+        else { return false; }
+    }
 #pragma endregion
 #pragma region Enum
     enum DataTypes
@@ -100,7 +105,43 @@ namespace Xeon {
         JPEG = 1,
         PNG = 2,
         ICO = 3,
-        MP4 = 4
+        MP4 = 4,
+        SVG = 5,
+        CSS = 6,
+        JAVASCRIPT = 7,
+        JSON = 8,
+        XML = 9,
+        TXT = 10,
+        PDF = 11,
+        GIF = 12,
+        WEBP = 13,
+        BMP = 14,
+        TIFF = 15,
+        AVIF = 16,
+        MP3 = 17,
+        WAV = 18,
+        OGG = 19,
+        WEBM = 20,
+        MOV = 21,
+        M4A = 22,
+        ZIP = 23,
+        GZIP = 24,
+        RAR = 25,
+        SEVEN_ZIP = 26,
+        WOFF = 27,
+        WOFF2 = 28,
+        TTF = 29,
+        OTF = 30,
+        CSV = 31,
+        DOC = 32,
+        DOCX = 33,
+        XLS = 34,
+        XLSX = 35,
+        PPT = 36,
+        PPTX = 37,
+        WASM = 38,
+        EOT = 39,
+        RTF = 40
     };
 #pragma endregion
 #pragma region Base
@@ -131,9 +172,16 @@ namespace Xeon {
         char* GetSocketMessage(O2::O2SocketID);
         void SetPatch(string);
         virtual string BuildIndex(string);
+        virtual bool RegisterXEvent(string, XEvent);
+        virtual string ProcessXEvent(string, XEventParameters);
+        virtual void HandleXEvent(string, XEventParameters);
 
     protected:
         O2::O2Socket* Server_Socket;
+        XEventEngine XEvents;
+        O2::HTTPEngine* HTTPEngine;
+        O2::O2Data* Response;
+        bin* Content;
         bool Run;
         bool Running;
         bool OpenToLANAddress;
@@ -319,9 +367,14 @@ namespace Xeon {
                 MyBase.Display("Xeon Read: ");
                 MyBase.Display(Request);
             }
+            O2::O2Data Response;
             //This server's O2Socket will send out the data from this server's respond function which is determined by the incoming request.
-
-            O2::O2Data Response = BuildResponse(Request);
+            try {
+                Response = BuildResponse(Request);
+            }
+            catch(const std::runtime_error& e){
+                Response = BuildResponse("GET /Resources/InternalServerError.html HTTP");
+            }
             Server_Socket->Send(ID, Response);
         }
     }
@@ -380,6 +433,33 @@ namespace Xeon {
         return Server_Socket->GetSocketMessage(ID);
     }
 
+    bool Xeon_Base::RegisterXEvent(string EventName, XEvent Function) {
+        return XEvents.RegisterXEvent(EventName, Function);
+    }
+    string Xeon_Base::ProcessXEvent(string event, XEventParameters parameters) {
+        if (XEvents.EventExists(event)) {
+            return XEvents[event](&parameters);
+        }
+        else {
+            return "";
+        }
+    }
+    void Xeon_Base::HandleXEvent(string event, XEventParameters parameters) {
+        //HERE2
+        HTTPEngine->SetStatus(O2::HTTPStatus::OK);
+        string X_EVENT_DATA = ProcessXEvent(event, parameters);
+        if (X_EVENT_DATA == "") {
+            X_EVENT_DATA = "<!DOCTYPE html><html><head><title>X EVENT TRIGGERED</title></head><body>";
+            X_EVENT_DATA = X_EVENT_DATA + "<h1>X EVENT TRIGGERED</h1>";
+            X_EVENT_DATA = X_EVENT_DATA + "<p>An X - Event has been triggered.</p></body> </html>";
+        }
+        HTTPEngine->SetContentLength(X_EVENT_DATA.length());
+        Response->AddData(HTTPEngine->BuildHttpMessage(true));
+        Content->SetData(X_EVENT_DATA.c_str(), X_EVENT_DATA.length()); //Convert data to binary
+        Response->AddData(*Content);//Add the binary content to the reponse
+        string XEventResponse = ProcessXEvent(event, parameters);
+    }
+
     //non-member function for a worker thread to process member data
     void Handle_Request(Xeon_Base* b) {
         O2::O2SocketID* ID;
@@ -435,24 +515,71 @@ namespace Xeon {
 
     O2::O2Data Server_Base::BuildResponse(string Request) {
         int FileLength = 0;
-        bin Content;
         int DataTypeEnm = HTML;
         string compare = "";
         string Line;
         bool IsXEvent = false;
         bool IsGETRequest = false;
-        O2::O2Data Response;
+        Response = new O2::O2Data();
+        Content = new bin();
         bool ReturnIndexHtml = false;
         bool ReturnFolder = false;
         FILE* File;
         int FileSize = 0;
         string RequestedPath = "";
 
-        std::regex File_Extension_Regex("\\.(?:html|jpg|jpeg|png|ico|mp4)$");
-        std::regex File_Extension_jpg_Regex("\\.(?:jpg|jpeg)$");
-        std::regex File_Extension_png_Regex("\\.(?:png)$");
-        std::regex File_Extension_ico_Regex("\\.(?:ico)$");
-        std::regex File_Extension_mp4_Regex("\\.(?:mp4)$");
+        std::regex File_Extension_Regex(
+            R"(\.(?:html?|htm|jpg|jpeg|png|ico|mp4|svg|css|js|mjs|cjs|json|xml|txt|pdf|gif|webp|bmp|tif|tiff|avif|mp3|wav|ogg|oga|opus|webm|mov|m4a|zip|gz|rar|7z|woff|woff2|ttf|otf|csv|doc|docx|xls|xlsx|ppt|pptx|wasm|eot|rtf)$)",
+            std::regex_constants::icase
+        );
+        std::regex File_Extension_html_Regex(R"(\.(?:html?|htm)$)", std::regex_constants::icase);
+        std::regex File_Extension_jpg_Regex(R"(\.(?:jpg|jpeg)$)", std::regex_constants::icase);
+        std::regex File_Extension_png_Regex(R"(\.png$)", std::regex_constants::icase);
+        std::regex File_Extension_svg_Regex(R"(\.svg$)", std::regex_constants::icase);
+        std::regex File_Extension_ico_Regex(R"(\.ico$)", std::regex_constants::icase);
+        std::regex File_Extension_mp4_Regex(R"(\.mp4$)", std::regex_constants::icase);
+
+        std::regex File_Extension_css_Regex(R"(\.css$)", std::regex_constants::icase);
+        std::regex File_Extension_js_Regex(R"(\.(?:js|mjs|cjs)$)", std::regex_constants::icase);
+        std::regex File_Extension_json_Regex(R"(\.json$)", std::regex_constants::icase);
+        std::regex File_Extension_xml_Regex(R"(\.xml$)", std::regex_constants::icase);
+        std::regex File_Extension_txt_Regex(R"(\.txt$)", std::regex_constants::icase);
+        std::regex File_Extension_pdf_Regex(R"(\.pdf$)", std::regex_constants::icase);
+
+        std::regex File_Extension_gif_Regex(R"(\.gif$)", std::regex_constants::icase);
+        std::regex File_Extension_webp_Regex(R"(\.webp$)", std::regex_constants::icase);
+        std::regex File_Extension_bmp_Regex(R"(\.bmp$)", std::regex_constants::icase);
+        std::regex File_Extension_tiff_Regex(R"(\.(?:tif|tiff)$)", std::regex_constants::icase);
+        std::regex File_Extension_avif_Regex(R"(\.avif$)", std::regex_constants::icase);
+
+        std::regex File_Extension_mp3_Regex(R"(\.mp3$)", std::regex_constants::icase);
+        std::regex File_Extension_wav_Regex(R"(\.wav$)", std::regex_constants::icase);
+        std::regex File_Extension_ogg_Regex(R"(\.(?:ogg|oga|opus)$)", std::regex_constants::icase);
+        std::regex File_Extension_webm_Regex(R"(\.webm$)", std::regex_constants::icase);
+        std::regex File_Extension_mov_Regex(R"(\.mov$)", std::regex_constants::icase);
+        std::regex File_Extension_m4a_Regex(R"(\.m4a$)", std::regex_constants::icase);
+
+        std::regex File_Extension_zip_Regex(R"(\.zip$)", std::regex_constants::icase);
+        std::regex File_Extension_gzip_Regex(R"(\.gz$)", std::regex_constants::icase);
+        std::regex File_Extension_rar_Regex(R"(\.rar$)", std::regex_constants::icase);
+        std::regex File_Extension_7z_Regex(R"(\.7z$)", std::regex_constants::icase);
+
+        std::regex File_Extension_woff_Regex(R"(\.woff$)", std::regex_constants::icase);
+        std::regex File_Extension_woff2_Regex(R"(\.woff2$)", std::regex_constants::icase);
+        std::regex File_Extension_ttf_Regex(R"(\.ttf$)", std::regex_constants::icase);
+        std::regex File_Extension_otf_Regex(R"(\.otf$)", std::regex_constants::icase);
+        std::regex File_Extension_eot_Regex(R"(\.eot$)", std::regex_constants::icase);
+
+        std::regex File_Extension_csv_Regex(R"(\.csv$)", std::regex_constants::icase);
+        std::regex File_Extension_doc_Regex(R"(\.doc$)", std::regex_constants::icase);
+        std::regex File_Extension_docx_Regex(R"(\.docx$)", std::regex_constants::icase);
+        std::regex File_Extension_xls_Regex(R"(\.xls$)", std::regex_constants::icase);
+        std::regex File_Extension_xlsx_Regex(R"(\.xlsx$)", std::regex_constants::icase);
+        std::regex File_Extension_ppt_Regex(R"(\.ppt$)", std::regex_constants::icase);
+        std::regex File_Extension_pptx_Regex(R"(\.pptx$)", std::regex_constants::icase);
+
+        std::regex File_Extension_wasm_Regex(R"(\.wasm$)", std::regex_constants::icase);
+        std::regex File_Extension_rtf_Regex(R"(\.rtf$)", std::regex_constants::icase);
 
         string X_Event_Prefix = "?event=XEvent";
         string X_Event_Event_Base_prefix = "EVENT";
@@ -461,14 +588,12 @@ namespace Xeon {
         string X_Event_requested = "";
         string X_Event_value = "";
 
-
-
         string Requested_File;
         vector<string> Filter;
-        O2::HTTPEngine HTTPEngine;
-        HTTPEngine.SetServerVersion(SERVER_VERSION);
-        HTTPEngine.SetStatus(O2::HTTPStatus::OK);
-        HTTPEngine.SetContentType(O2::HTTPContentType::HTML);
+        HTTPEngine = new O2::HTTPEngine();
+        HTTPEngine->SetServerVersion(SERVER_VERSION);
+        HTTPEngine->SetStatus(O2::HTTPStatus::OK);
+        HTTPEngine->SetContentType(O2::HTTPContentType::HTML);
         vector<string> Tokens = TokenizeString(Request, "\n", Filter);
         //TODO: build a find for an ID for the session, if not found build one and redirect, maybe better for harness
         bool reset = true;
@@ -517,17 +642,134 @@ namespace Xeon {
                         Requested_File.append(Tokens[i]);
                         reset = false;
                     }
-                    if (std::regex_search(compare, File_Extension_jpg_Regex)) {
-                        HTTPEngine.SetContentType(O2::HTTPContentType::JPEG);
-                    }
-                    else if (std::regex_search(compare, File_Extension_png_Regex)) {
-                        HTTPEngine.SetContentType(O2::HTTPContentType::PNG);
-                    }
-                    else if (std::regex_search(compare, File_Extension_ico_Regex)) {
-                        HTTPEngine.SetContentType(O2::HTTPContentType::ICO);
-                    }
-                    else if (std::regex_search(compare, File_Extension_mp4_Regex)) {
-                        HTTPEngine.SetContentType(O2::HTTPContentType::MP4);
+                    if (to_upper(compare) != "HTTP") {
+                        if (std::regex_search(compare, File_Extension_html_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::HTML);
+                        }
+                        else if (std::regex_search(compare, File_Extension_jpg_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::JPEG);
+                        }
+                        else if (std::regex_search(compare, File_Extension_png_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::PNG);
+                        }
+                        else if (std::regex_search(compare, File_Extension_svg_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::SVG);
+                        }
+                        else if (std::regex_search(compare, File_Extension_ico_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::ICO);
+                        }
+                        else if (std::regex_search(compare, File_Extension_mp4_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::MP4);
+                        }
+                        else if (std::regex_search(compare, File_Extension_css_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::CSS);
+                        }
+                        else if (std::regex_search(compare, File_Extension_js_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::JAVASCRIPT);
+                        }
+                        else if (std::regex_search(compare, File_Extension_json_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::JSON);
+                        }
+                        else if (std::regex_search(compare, File_Extension_xml_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::XML);
+                        }
+                        else if (std::regex_search(compare, File_Extension_txt_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::TXT);
+                        }
+                        else if (std::regex_search(compare, File_Extension_pdf_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::PDF);
+                        }
+                        else if (std::regex_search(compare, File_Extension_gif_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::GIF);
+                        }
+                        else if (std::regex_search(compare, File_Extension_webp_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::WEBP);
+                        }
+                        else if (std::regex_search(compare, File_Extension_bmp_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::BMP);
+                        }
+                        else if (std::regex_search(compare, File_Extension_tiff_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::TIFF);
+                        }
+                        else if (std::regex_search(compare, File_Extension_avif_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::AVIF);
+                        }
+                        else if (std::regex_search(compare, File_Extension_mp3_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::MP3);
+                        }
+                        else if (std::regex_search(compare, File_Extension_wav_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::WAV);
+                        }
+                        else if (std::regex_search(compare, File_Extension_ogg_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::OGG);
+                        }
+                        else if (std::regex_search(compare, File_Extension_webm_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::WEBM);
+                        }
+                        else if (std::regex_search(compare, File_Extension_mov_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::MOV);
+                        }
+                        else if (std::regex_search(compare, File_Extension_m4a_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::M4A);
+                        }
+                        else if (std::regex_search(compare, File_Extension_zip_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::ZIP);
+                        }
+                        else if (std::regex_search(compare, File_Extension_gzip_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::GZIP);
+                        }
+                        else if (std::regex_search(compare, File_Extension_rar_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::RAR);
+                        }
+                        else if (std::regex_search(compare, File_Extension_7z_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::SEVEN_ZIP);
+                        }
+                        else if (std::regex_search(compare, File_Extension_woff2_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::WOFF2);
+                        }
+                        else if (std::regex_search(compare, File_Extension_woff_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::WOFF);
+                        }
+                        else if (std::regex_search(compare, File_Extension_ttf_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::TTF);
+                        }
+                        else if (std::regex_search(compare, File_Extension_otf_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::OTF);
+                        }
+                        else if (std::regex_search(compare, File_Extension_eot_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::EOT);
+                        }
+                        else if (std::regex_search(compare, File_Extension_csv_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::CSV);
+                        }
+                        else if (std::regex_search(compare, File_Extension_docx_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::DOCX);
+                        }
+                        else if (std::regex_search(compare, File_Extension_doc_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::DOC);
+                        }
+                        else if (std::regex_search(compare, File_Extension_xlsx_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::XLSX);
+                        }
+                        else if (std::regex_search(compare, File_Extension_xls_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::XLS);
+                        }
+                        else if (std::regex_search(compare, File_Extension_pptx_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::PPTX);
+                        }
+                        else if (std::regex_search(compare, File_Extension_ppt_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::PPT);
+                        }
+                        else if (std::regex_search(compare, File_Extension_wasm_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::WASM);
+                        }
+                        else if (std::regex_search(compare, File_Extension_rtf_Regex)) {
+                            HTTPEngine->SetContentType(O2::HTTPContentType::RTF);
+                        }
+                        else {
+                            // Unknown file extension
+                            HTTPEngine->SetContentType(O2::HTTPContentType::TXT);
+                        }
                     }
                 }
                 if (to_upper(compare) == "HTTP") { break; }
@@ -535,25 +777,11 @@ namespace Xeon {
         }
 
         if (IsXEvent) {
-            HTTPEngine.SetStatus(O2::HTTPStatus::OK);
-            string X_EVENT_DATA = "";
-            X_EVENT_DATA = "<!DOCTYPE html><html><head><title>X EVENT TRIGGERED</title></head><body>"; 
-            if (to_upper(X_Event_requested) == "CARDA") {
-                X_EVENT_DATA = X_EVENT_DATA + "<h1>X EVENT A TRIGGERED</h1>";
-                X_EVENT_DATA = X_EVENT_DATA + "<p>" + decodeURISpaces(X_Event_value) + "</p></body></html>";
-            }
-            else if(to_upper(X_Event_requested) == "CARDB") {
-                X_EVENT_DATA = X_EVENT_DATA + "<h1>X EVENT B TRIGGERED</h1>";
-                X_EVENT_DATA = X_EVENT_DATA + "<p>" + decodeURISpaces(X_Event_value) + "</p></body></html>";
-            }
-            else {
-                X_EVENT_DATA = X_EVENT_DATA + "<h1>X EVENT TRIGGERED</h1>";
-                X_EVENT_DATA = X_EVENT_DATA + "<p>An X - Event has been triggered.</p></body> </html>";
-            }
-            HTTPEngine.SetContentLength(X_EVENT_DATA.length());
-            Response.AddData(HTTPEngine.BuildHttpMessage(true));
-            Content.SetData(X_EVENT_DATA.c_str(), X_EVENT_DATA.length()); //Convert data to binary
-            Response.AddData(Content);//Add the binary content to the reponse
+            //HERE3
+            XEventParameters parms;
+            parms.AddParameter("PARMNAME");
+            parms["PARMNAME"] = "DATA";
+            HandleXEvent(X_Event_requested, parms);
         }
         else {
             if (IsGETRequest) {
@@ -588,7 +816,7 @@ namespace Xeon {
                     MyBase.Display(msg);
                 }
 
-                HTTPEngine.SetConnection(O2::HTTPConnection::CLOSED);
+                HTTPEngine->SetConnection(O2::HTTPConnection::CLOSED);
 
                 //Get Content from file
                 if (!ReturnFolder) {
@@ -598,27 +826,28 @@ namespace Xeon {
                     }
                     if (!ReturnFolder) {
                         if (!File) {
-                            HTTPEngine.SetStatus(O2::HTTPStatus::NOTFOUND);
+                            HTTPEngine->SetStatus(O2::HTTPStatus::OK);
                             Requested_File = "";
                             Requested_File.append(Path);
-                            Requested_File.append("\Resources\ContentNotFound.html");
+                            Requested_File.append("Resources\\ContentNotFound.html");
                             File = fopen(Requested_File.c_str(), "rb");
                         }
                         if (!File) {
-                            string NotFoundPage = "<!DOCTYPE html><html><head><title>404 Not Found</title></head><body><h1>404 Not Found</h1><p>The page you are looking for could not be found.</p></body></html>";
-                            HTTPEngine.SetContentLength(NotFoundPage.length());
-                            Response.AddData(HTTPEngine.BuildHttpMessage(true));
-                            Content.SetData(NotFoundPage.c_str(), NotFoundPage.length()); //Convert data to binary
-                            Response.AddData(Content);//Add the binary content to the reponse
+                            HTTPEngine->SetStatus(O2::HTTPStatus::OK);
+                            string NotFoundPage = "<!DOCTYPE html><html><head><title>That's a 404 from Xeon, Resource Not Found</title></head><body><h1>404 Not Found</h1><p>The page you are looking for could not be found.</p></body></html>";
+                            HTTPEngine->SetContentLength(NotFoundPage.length());
+                            Response->AddData(HTTPEngine->BuildHttpMessage(true));
+                            Content->SetData(NotFoundPage.c_str(), NotFoundPage.length()); //Convert data to binary
+                            Response->AddData(*Content);//Add the binary content to the reponse
                         }
                         else {
                             fseek(File, 0, SEEK_END);
                             FileSize = ftell(File);
                             fseek(File, 0, SEEK_SET);
 
-                            HTTPEngine.SetContentLength(FileSize);
+                            HTTPEngine->SetContentLength(FileSize);
 
-                            Response.AddData(HTTPEngine.BuildHttpMessage(true)); //Add the HTTP Headers to the response
+                            Response->AddData(HTTPEngine->BuildHttpMessage(true)); //Add the HTTP Headers to the response
                             char* FileData = new char[FileSize]; //TODO: this might be the memort leaks
                             memset(FileData, '\0', FileSize);
 
@@ -628,9 +857,9 @@ namespace Xeon {
                             } while (BytesRead > 0);
                             fclose(File);
 
-                            Content.SetData(FileData, FileSize); //Convert data to binary
+                            Content->SetData(FileData, FileSize); //Convert data to binary
                             delete[] FileData;
-                            Response.AddData(Content);//Add the binary content to the reponse
+                            Response->AddData(*Content);//Add the binary content to the reponse
                         }
                     }
                 }
@@ -639,33 +868,33 @@ namespace Xeon {
                     Requested_File.append(RequestedPath);
                     string index = BuildIndex(Requested_File);
                     if (index != "") {
-                        HTTPEngine.SetContentLength(index.length());
-                        Response.AddData(HTTPEngine.BuildHttpMessage(true));
-                        Content.SetData(index.c_str(), index.length()); //Convert data to binary
-                        Response.AddData(Content);//Add the binary content to the reponse
-                        HTTPEngine.SetStatus(O2::HTTPStatus::OK);
+                        HTTPEngine->SetContentLength(index.length());
+                        Response->AddData(HTTPEngine->BuildHttpMessage(true));
+                        Content->SetData(index.c_str(), index.length()); //Convert data to binary
+                        Response->AddData(*Content);//Add the binary content to the reponse
+                        HTTPEngine->SetStatus(O2::HTTPStatus::OK);
                     }
                     else {
-                        HTTPEngine.SetStatus(O2::HTTPStatus::NOTFOUND);
+                        HTTPEngine->SetStatus(O2::HTTPStatus::NOTFOUND);
                         Requested_File = "";
                         Requested_File.append(Path);
                         Requested_File.append("\Resources\ContentNotFound.html");
                         File = fopen(Requested_File.c_str(), "rb");
                         if (!File) {
                             string NotFoundPage = "<!DOCTYPE html><html><head><title>404 Not Found</title></head><body><h1>404 Not Found</h1><p>The page you are looking for could not be found.</p></body></html>";
-                            HTTPEngine.SetContentLength(NotFoundPage.length());
-                            Response.AddData(HTTPEngine.BuildHttpMessage(true));
-                            Content.SetData(NotFoundPage.c_str(), NotFoundPage.length()); //Convert data to binary
-                            Response.AddData(Content);//Add the binary content to the reponse
+                            HTTPEngine->SetContentLength(NotFoundPage.length());
+                            Response->AddData(HTTPEngine->BuildHttpMessage(true));
+                            Content->SetData(NotFoundPage.c_str(), NotFoundPage.length()); //Convert data to binary
+                            Response->AddData(*Content);//Add the binary content to the reponse
                         }
                         else {
                             fseek(File, 0, SEEK_END);
                             FileSize = ftell(File);
                             fseek(File, 0, SEEK_SET);
 
-                            HTTPEngine.SetContentLength(FileSize);
+                            HTTPEngine->SetContentLength(FileSize);
 
-                            Response.AddData(HTTPEngine.BuildHttpMessage(true)); //Add the HTTP Headers to the response
+                            Response->AddData(HTTPEngine->BuildHttpMessage(true)); //Add the HTTP Headers to the response
                             char* FileData = new char[FileSize]; //TODO: this might be the memort leaks
                             memset(FileData, '\0', FileSize);
 
@@ -675,9 +904,9 @@ namespace Xeon {
                             } while (BytesRead > 0);
                             fclose(File);
 
-                            Content.SetData(FileData, FileSize); //Convert data to binary
+                            Content->SetData(FileData, FileSize); //Convert data to binary
                             delete[] FileData;
-                            Response.AddData(Content);//Add the binary content to the reponse
+                            Response->AddData(*Content);//Add the binary content to the reponse
                         }
                     }
                 }
@@ -686,8 +915,10 @@ namespace Xeon {
                 ErrorAndDie(404, "Method not supported");
             }
         }
-
-        O2::O2Data FinalResponse = Response;
+        O2::O2Data FinalResponse = *Response;
+        delete Response;
+        delete Content;
+        delete HTTPEngine;
         return FinalResponse;
     }
 
@@ -740,7 +971,7 @@ namespace Xeon {
 
     O2::O2Data Harness_Base::BuildResponse(string Request) {
         O2::O2Data Response;
-        //TODO: build web doc engine and respond with its response to this request
+        //TODO: build this to use only XEvents
         string headers = "HTTP/1.1 200 OK\nContent-Type: text/html\nContent-Length: ";
         headers.append(to_string(Page.size()));
         headers.append("\n\n");
@@ -782,6 +1013,293 @@ namespace Xeon {
 #pragma region Examples and tests
     void runserver(Xeon::WebServer* server) {
         server->Start();
+    }
+    //this is an example of an XEvent that I will likely expand to real use
+    string CharacterSheet(XEventParameters* parms) {
+        string characterSheetHtml = R"HTML(
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>D&D Character Sheet</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #e8e5dc;
+        color: #222;
+        margin: 20px;
+    }
+
+    .character-sheet {
+        max-width: 1100px;
+        margin: auto;
+        background: #fffdf5;
+        border: 2px solid #333;
+        padding: 20px;
+        border-radius: 8px;
+    }
+
+    h1, h2 {
+        margin: 0 0 10px;
+        border-bottom: 2px solid #333;
+        padding-bottom: 5px;
+    }
+
+    h2 {
+        font-size: 18px;
+        margin-top: 15px;
+    }
+
+    .top-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+    }
+
+    .field {
+        border: 1px solid #777;
+        padding: 8px;
+        border-radius: 4px;
+        min-height: 40px;
+    }
+
+    .field label {
+        display: block;
+        font-size: 11px;
+        font-weight: bold;
+        text-transform: uppercase;
+        color: #555;
+        margin-bottom: 5px;
+    }
+
+    .field input {
+        width: 100%;
+        border: none;
+        background: transparent;
+        font-size: 16px;
+        font-weight: bold;
+        outline: none;
+        box-sizing: border-box;
+    }
+
+    .main-grid {
+        display: grid;
+        grid-template-columns: 1fr 2fr 1fr;
+        gap: 15px;
+        margin-top: 15px;
+    }
+
+    .ability {
+        border: 1px solid #333;
+        border-radius: 5px;
+        padding: 8px;
+        margin-bottom: 8px;
+        text-align: center;
+    }
+
+    .ability input {
+        width: 45px;
+        font-size: 22px;
+        font-weight: bold;
+        text-align: center;
+        border: none;
+        background: transparent;
+    }
+
+    .ability label {
+        display: block;
+        font-size: 12px;
+        font-weight: bold;
+    }
+
+    .stat-box {
+        border: 1px solid #333;
+        padding: 10px;
+        text-align: center;
+        border-radius: 5px;
+        margin-bottom: 10px;
+    }
+
+    .stat-box label {
+        display: block;
+        font-size: 12px;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .stat-box input {
+        width: 100%;
+        font-size: 24px;
+        text-align: center;
+        border: none;
+        background: transparent;
+        font-weight: bold;
+    }
+
+    textarea {
+        width: 100%;
+        min-height: 90px;
+        resize: vertical;
+        border: 1px solid #aaa;
+        box-sizing: border-box;
+        padding: 8px;
+        font-family: inherit;
+        background: #fffefa;
+    }
+
+    .skills-list {
+        columns: 2;
+        font-size: 13px;
+    }
+
+    .skills-list label {
+        display: block;
+        margin: 5px 0;
+    }
+
+    .bottom-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-top: 15px;
+    }
+
+    @media (max-width: 750px) {
+        .top-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .main-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .bottom-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="character-sheet">
+
+    <h1>D&D Character Sheet</h1>
+
+    <div class="top-grid">
+        <div class="field"><label>Character Name</label><input id="Charactername" value="Aragorn"></div>
+        <div class="field"><label>Class & Level</label><input value="Ranger 5"></div>
+        <div class="field"><label>Race</label><input value="Human"></div>
+        <div class="field"><label>Background</label><input value="Outlander"></div>
+        <div class="field"><label>Player Name</label><input value=""></div>
+        <div class="field"><label>Alignment</label><input value="Neutral Good"></div>
+        <div class="field"><label>Experience Points</label><input value="6500"></div>
+        <div class="field"><label>Proficiency Bonus</label><input value="+3"></div>
+    </div>
+
+    <div class="main-grid">
+
+        <div>
+            <h2>Ability Scores</h2>
+
+            <div class="ability"><label>STRENGTH</label><input value="16"><div>+3</div></div>
+            <div class="ability"><label>DEXTERITY</label><input value="18"><div>+4</div></div>
+            <div class="ability"><label>CONSTITUTION</label><input value="14"><div>+2</div></div>
+            <div class="ability"><label>INTELLIGENCE</label><input value="12"><div>+1</div></div>
+            <div class="ability"><label>WISDOM</label><input value="15"><div>+2</div></div>
+            <div class="ability"><label>CHARISMA</label><input value="10"><div>+0</div></div>
+        </div>
+
+        <div>
+            <h2>Combat</h2>
+
+            <div class="top-grid">
+                <div class="stat-box"><label>Armor Class</label><input value="16"></div>
+                <div class="stat-box"><label>Initiative</label><input value="+4"></div>
+                <div class="stat-box"><label>Speed</label><input value="30"></div>
+                <div class="stat-box"><label>Hit Points</label><input value="44"></div>
+            </div>
+
+            <div class="top-grid">
+                <div class="stat-box"><label>Hit Dice</label><input value="5d10"></div>
+                <div class="stat-box"><label>Death Saves</label><input value="0 / 0"></div>
+            </div>
+
+            <h2>Skills</h2>
+            <div class="skills-list">
+                <label><input type="checkbox"> Acrobatics</label>
+                <label><input type="checkbox"> Animal Handling</label>
+                <label><input type="checkbox" checked> Arcana</label>
+                <label><input type="checkbox"> Athletics</label>
+                <label><input type="checkbox"> Deception</label>
+                <label><input type="checkbox"> History</label>
+                <label><input type="checkbox" checked> Insight</label>
+                <label><input type="checkbox"> Intimidation</label>
+                <label><input type="checkbox" checked> Investigation</label>
+                <label><input type="checkbox"> Medicine</label>
+                <label><input type="checkbox" checked> Nature</label>
+                <label><input type="checkbox" checked> Perception</label>
+                <label><input type="checkbox"> Performance</label>
+                <label><input type="checkbox"> Persuasion</label>
+                <label><input type="checkbox" checked> Religion</label>
+                <label><input type="checkbox"> Sleight of Hand</label>
+                <label><input type="checkbox" checked> Stealth</label>
+                <label><input type="checkbox" checked> Survival</label>
+            </div>
+
+            <h2>Attacks & Weapons</h2>
+            <textarea>Longsword: +7 to hit, 1d8+4 slashing
+Longbow: +7 to hit, 1d8+4 piercing</textarea>
+        </div>
+
+        <div>
+            <h2>Saving Throws</h2>
+            <div class="skills-list" style="columns: 1;">
+                <label><input type="checkbox"> Strength</label>
+                <label><input type="checkbox" checked> Dexterity</label>
+                <label><input type="checkbox"> Constitution</label>
+                <label><input type="checkbox"> Intelligence</label>
+                <label><input type="checkbox" checked> Wisdom</label>
+                <label><input type="checkbox"> Charisma</label>
+            </div>
+
+            <h2>Equipment</h2>
+            <textarea>Longsword
+Longbow
+Leather Armor
+Explorer's Pack
+Rope (50 ft)</textarea>
+
+            <h2>Features & Traits</h2>
+            <textarea>Favored Enemy
+Natural Explorer
+Extra Attack</textarea>
+
+            <h2>Spellcasting</h2>
+            <textarea>Spell Save DC: 13
+Spell Attack Bonus: +5
+Spell Slots: 4 / 2</textarea>
+        </div>
+
+    </div>
+
+    <div class="bottom-grid">
+        <div><h2>Personality Traits</h2><textarea></textarea></div>
+        <div><h2>Ideals</h2><textarea></textarea></div>
+        <div><h2>Bonds</h2><textarea></textarea></div>
+        <div><h2>Flaws</h2><textarea></textarea></div>
+    </div>
+
+    <h2>Backstory & Notes</h2>
+    <textarea style="min-height:150px;"></textarea>
+
+</div>
+
+</body>
+</html>
+)HTML";
+        return characterSheetHtml;
     }
 
     void XeonSetupWizard() {
@@ -836,6 +1354,7 @@ namespace Xeon {
 
 
         Xeon::WebServer MyWebServer(Backlog, Buffer, Threads, false);
+        MyWebServer.RegisterXEvent("getcharactersheet", CharacterSheet);
         MyWebServer.SetPatch(NewPath);
         if (AdditionalLogging == 1) {
             MyWebServer.ToggleDebug();

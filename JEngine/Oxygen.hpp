@@ -631,8 +631,43 @@ namespace O2 {
         JPEG = 1,
         PNG = 2,
         ICO = 3,
-        MP4 = 4
-
+        MP4 = 4,
+        SVG = 5,
+        CSS = 6,
+        JAVASCRIPT = 7,
+        JSON = 8,
+        XML = 9,
+        TXT = 10,
+        PDF = 11,
+        GIF = 12,
+        WEBP = 13,
+        BMP = 14,
+        TIFF = 15,
+        AVIF = 16,
+        MP3 = 17,
+        WAV = 18,
+        OGG = 19,
+        WEBM = 20,
+        MOV = 21,
+        M4A = 22,
+        ZIP = 23,
+        GZIP = 24,
+        RAR = 25,
+        SEVEN_ZIP = 26,
+        WOFF = 27,
+        WOFF2 = 28,
+        TTF = 29,
+        OTF = 30,
+        CSV = 31,
+        DOC = 32,
+        DOCX = 33,
+        XLS = 34,
+        XLSX = 35,
+        PPT = 36,
+        PPTX = 37,
+        WASM = 38,
+        EOT = 39,
+        RTF = 40
     };
 
     enum HTTPStatus
@@ -789,22 +824,60 @@ namespace O2 {
         if (CurrentStatus != NOTFOUND || SendHTML404PageBack) {
             //Add Content Type
             message.append("Content-Type: ");
-            switch (CurrentContentType) {
-            case HTML:
-                message.append("text/html");
-                break;
-            case JPEG:
-                message.append("image/jpeg");
-                break;
-            case PNG:
-                message.append("image/png");
-                break;
-            case ICO:
-                message.append("image/vnd.microsoft.icon");
-                break;
-            case MP4:
-                message.append("video/mp4");
-                break;
+            // Add Content Type
+            message.append("Content-Type: ");
+
+            switch (CurrentContentType)
+            {
+            case HTML:       message.append("text/html; charset=utf-8"); break;
+            case JPEG:       message.append("image/jpeg"); break;
+            case PNG:        message.append("image/png"); break;
+            case ICO:        message.append("image/vnd.microsoft.icon"); break;
+            case MP4:        message.append("video/mp4"); break;
+            case SVG:        message.append("image/svg+xml"); break;
+
+            case CSS:        message.append("text/css; charset=utf-8"); break;
+            case JAVASCRIPT: message.append("text/javascript; charset=utf-8"); break;
+            case JSON:       message.append("application/json"); break;
+            case XML:        message.append("application/xml"); break;
+            case TXT:        message.append("text/plain; charset=utf-8"); break;
+            case PDF:        message.append("application/pdf"); break;
+
+            case GIF:        message.append("image/gif"); break;
+            case WEBP:       message.append("image/webp"); break;
+            case BMP:        message.append("image/bmp"); break;
+            case TIFF:       message.append("image/tiff"); break;
+            case AVIF:       message.append("image/avif"); break;
+
+            case MP3:        message.append("audio/mpeg"); break;
+            case WAV:        message.append("audio/wav"); break;
+            case OGG:        message.append("audio/ogg"); break;
+            case WEBM:       message.append("video/webm"); break;
+            case MOV:        message.append("video/quicktime"); break;
+            case M4A:        message.append("audio/mp4"); break;
+
+            case ZIP:        message.append("application/zip"); break;
+            case GZIP:       message.append("application/gzip"); break;
+            case RAR:        message.append("application/vnd.rar"); break;
+            case SEVEN_ZIP:  message.append("application/x-7z-compressed"); break;
+
+            case WOFF:       message.append("font/woff"); break;
+            case WOFF2:      message.append("font/woff2"); break;
+            case TTF:        message.append("font/ttf"); break;
+            case OTF:        message.append("font/otf"); break;
+            case EOT:        message.append("application/vnd.ms-fontobject"); break;
+
+            case CSV:        message.append("text/csv"); break;
+            case DOC:        message.append("application/msword"); break;
+            case DOCX:       message.append("application/vnd.openxmlformats-officedocument.wordprocessingml.document"); break;
+            case XLS:        message.append("application/vnd.ms-excel"); break;
+            case XLSX:       message.append("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"); break;
+            case PPT:        message.append("application/vnd.ms-powerpoint"); break;
+            case PPTX:       message.append("application/vnd.openxmlformats-officedocument.presentationml.presentation"); break;
+
+            case WASM:       message.append("application/wasm"); break;
+            case RTF:        message.append("application/rtf"); break;
+
             default:
                 ErrorAndDie(104, "Unknown content type");
                 break;

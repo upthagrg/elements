@@ -11,6 +11,7 @@
       background: #f5f8fa;
       color: #333;
       transition: background 0.3s, color 0.3s;
+      position: relative;
     }
     header {
       background: #4a90e2;
@@ -18,6 +19,7 @@
       padding: 20px;
       text-align: center;
       box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      position: relative;
     }
     h1, h2 {
       margin: 0 0 10px;
@@ -129,8 +131,7 @@
     #busyOverlay.active {
       display: flex;
     }
-
-    /* Ring spinner (default) */
+    /* Spinners */
     .spinner.ring {
       border: 8px solid #f3f3f3;
       border-top: 8px solid #4a90e2;
@@ -139,8 +140,6 @@
       height: 60px;
       animation: spin 1s linear infinite;
     }
-
-    /* Dual ring spinner */
     .spinner.dual {
       display: inline-block;
       width: 60px;
@@ -157,8 +156,6 @@
       border-color: #4a90e2 transparent #4a90e2 transparent;
       animation: spin 1.2s linear infinite;
     }
-
-    /* Bouncing dots */
     .spinner.dots {
       display: flex;
       justify-content: space-between;
@@ -173,8 +170,6 @@
     }
     .spinner.dots div:nth-child(2) { animation-delay: 0.2s; }
     .spinner.dots div:nth-child(3) { animation-delay: 0.4s; }
-
-    /* Pulsing dot (fixed: no spin) */
     .spinner.pulse {
       width: 20px;
       height: 20px;
@@ -182,12 +177,6 @@
       border-radius: 50%;
       animation: pulse 1s infinite alternate;
     }
-    @keyframes pulse {
-      0% { transform: scale(1); opacity: 1; }
-      100% { transform: scale(1.5); opacity: 0.5; }
-    }
-
-    /* Loading bar */
     .spinner.bar {
       width: 50px;
       height: 10px;
@@ -206,158 +195,198 @@
       from { transform: scaleX(0.5); opacity: 0.6; }
       to { transform: scaleX(1.5); opacity: 1; }
     }
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(1.5); opacity: 0.5; }
+    }
+
+/* Gear Icon */
+#gearIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    font-size: 26px;
+    line-height: 26px;
+    cursor: pointer;
+    color: white;
+    user-select: none;
+    flex-shrink: 0;
+}
+/* Gear Dropdown */
+#gearOptions {
+    display: none;
+    background: #34495e;
+    padding: 15px;
+    margin: 0 10px 15px;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+#gearOptions.active {
+    display: block;
+}
+
+#gearOptions label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: white;
+}
+
+#gearOptions select,
+#gearOptions button {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 5px 0 10px;
+}
+
+body.dark #gearOptions {
+    background: #222;
+}
+
+/* Sidebar Header */
+#sidebarHeader {
+    display: flex;
+    align-items: center;
+    padding: 10px 15px;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+#sidebarHeader h2 {
+    margin: 0;
+    padding: 0;
+    font-size: 20px;
+    line-height: 26px;
+    white-space: nowrap;
+}
+
+/* Left Sidebar */
+#sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 220px;
+    height: 100vh;
+    background: #2c3e50;
+    color: white;
+    padding: 20px 0;
+    box-sizing: border-box;
+    z-index: 1000;
+    box-shadow: 2px 0 6px rgba(0,0,0,0.2);
+}
+
+#sidebar > h2 {
+    text-align: center;
+    padding: 10px;
+    margin-bottom: 20px;
+    color: white;
+}
+
+#sidebar a {
+    display: block;
+    padding: 14px 20px;
+    color: #ecf0f1;
+    text-decoration: none;
+    font-size: 15px;
+    transition: background 0.2s;
+}
+
+#sidebar a:hover {
+    background: #34495e;
+    color: white;
+}
+
+/* Shift main page content to accommodate sidebar */
+body {
+    margin-left: 220px;
+}
+
+/* Adjust header and main content */
+header {
+    margin-left: 0;
+}
+
+body.dark #sidebar {
+    background: #151515;
+}
+
+body.dark #sidebar a:hover {
+    background: #333;
+}
+
   </style>
 </head>
 <body>
+<!-- Left Sidebar -->
+<nav id="sidebar">
+
+    <!-- Sidebar Header -->
+    <div id="sidebarHeader">
+        <div id="gearIcon" onclick="toggleGearOptions()">⚙️</div>
+        <h2>Navigation</h2>
+    </div>
+
+    <!-- Gear Dropdown Options -->
+    <div id="gearOptions">
+        <label for="spinnerChoice">Spinner Type:</label>
+        <select id="spinnerChoice" onchange="setSpinnerType(this.value)">
+            <option value="ring" selected>Ring Spinner</option>
+            <option value="dual">Dual Ring</option>
+            <option value="dots">Bouncing Dots</option>
+            <option value="pulse">Pulsing Dot</option>
+            <option value="bar">Loading Bar</option>
+        </select>
+
+        <button onclick="toggleDarkMode()">Toggle Dark Mode</button>
+    </div>
+
+    <!-- Navigation Links -->
+    <a href="rules.html">📖 Rules</a>
+    <a href="about.html">ℹ️ About</a>
+
+    <a href="#" onclick="fetchFromServerWithNoValue('getcharactersheet'); return false;">
+        📋 Character Sheet
+    </a>
+
+<a href="http://localhost:80/?event=XEvent-home">
+    🏠 Home
+</a>
+
+</nav>
   <header>
     <h1>Interactive Modular Example</h1>
     <p>A clean design with CSS, JavaScript, and a live viewport</p>
   </header>
 
+  <!-- Gear Icon removed from here-->
+
   <main>
-    <!-- Viewport Card -->
-    <div class="card" id="viewport">
-      <p>👋 Welcome! Click a button on another card to update this viewport.</p>
-    </div>
+      <!-- Viewport Card -->
+      <div class="card" id="viewport">
+          <p>👋 Welcome! Click a button on another card to update this viewport.</p>
+      </div>
 
-    <!-- Image Card -->
-    <div class="card">
-      <h2>Image Example</h2>
-      <img src="stevie.jpg" alt="Stevie the cat">
-      <p>Here’s Stevie displayed directly.</p>
-      <a href="stevie.jpg" target="_blank">
-        <button>View Stevie.jpg</button>
-      </a>
-      <br><br>
-      <button onclick="updateViewport('🐱 Stevie says hello!')">Send to Viewport</button>
-    </div>
+      <!-- AJAX Card -->
+      <!-- Generate Random Name -->
+      <div class="card">
+          <h2>Display Name</h2>
 
-    <!-- List Card -->
-    <div class="card">
-      <h2>List Example</h2>
-      <ul>
-        <li>Clean modular structure</li>
-        <li>Clickable links</li>
-        <li>Images and text</li>
-        <li>Grid-based layout</li>
-      </ul>
-      <button onclick="updateViewport('📋 You clicked the List card!')">Send to Viewport</button>
-    </div>
+          <label for="ajaxInputA">Enter new name:</label><br>
+          <input type="text" id="ajaxInputA" placeholder="Type new name..." />
+          <br><br>
+          <button onclick="fetchFromServerWithSinlgeValue('ajaxInputA', 'CardA')">Display a new name</button>
+      </div>
 
-    <!-- Table Card -->
-    <div class="card">
-      <h2>Table Example</h2>
-      <table>
-        <tr>
-          <th>Feature</th>
-          <th>Example</th>
-        </tr>
-        <tr>
-          <td>Text formatting</td>
-          <td><strong>Bold</strong>, <em>Italic</em>, <code>Code</code></td>
-        </tr>
-        <tr>
-          <td>Links</td>
-          <td><a href="https://www.example.com">External site</a></td>
-        </tr>
-      </table>
-      <button onclick="updateViewport('📊 Table card sent data to viewport!')">Send to Viewport</button>
-    </div>
+      <!-- AJAX Card 2 -->
+      <div class="card">
+          <h2>Random Names</h2>
+          <button onclick="fetchFromServerWithNoValue('getrandommalename')">Get Random Male Name</button>
+          <button onclick="fetchFromServerWithNoValue('getrandomfemalename')">Get Random Female Name</button>
+      </div>
 
-    <!-- Form Card -->
-    <div class="card">
-      <h2>Form Example</h2>
-      <form onsubmit="return handleForm(event)">
-        <label for="name">Name: </label><br>
-        <input type="text" id="name" name="name" required>
-        <br><br>
-        <input type="submit" value="Submit">
-      </form>
-      <p id="formMessage" style="margin-top:10px; color: green;"></p>
-      <button onclick="updateViewport('📝 Form card interacted with viewport!')">Send to Viewport</button>
-    </div>
-
-    <!-- File Cards -->
-    <div class="card">
-      <h2>PDF Example</h2>
-      <p>A link to an example PDF file.</p>
-      <a href="example.pdf" target="_blank">
-        <button>Open PDF</button>
-      </a>
-      <button onclick="updateViewport('📄 PDF card triggered!')">Send to Viewport</button>
-    </div>
-
-    <div class="card">
-      <h2>Word Document</h2>
-      <p>A sample Microsoft Word document link.</p>
-      <a href="example.docx" target="_blank">
-        <button>Open DOCX</button>
-      </a>
-      <button onclick="updateViewport('📝 Word card triggered!')">Send to Viewport</button>
-    </div>
-
-    <div class="card">
-      <h2>Excel Spreadsheet</h2>
-      <p>A sample Excel file for download or viewing.</p>
-      <a href="example.xlsx" target="_blank">
-        <button>Open XLSX</button>
-      </a>
-      <button onclick="updateViewport('📊 Excel card triggered!')">Send to Viewport</button>
-    </div>
-
-    <!-- Replaced Text File Card with Test Overlay -->
-    <div class="card">
-      <h2>Test Overlay</h2>
-      <p>Click to test busy overlay for 5 seconds.</p>
-      <button onclick="testOverlay()">Run Test</button>
-    </div>
-
-    <!-- AJAX Card 1 -->
-    <div class="card">
-      <h2>AJAX Event A</h2>
-      <p>Sends <code>XEvent-CardA</code> to <code>localhost:80</code>.</p>
-
-      <label for="ajaxInputA">Enter value for A:</label><br>
-      <input type="text" id="ajaxInputA" placeholder="Type something for A..." />
-      <br><br>
-      <button onclick="fetchFromServer('CardA')">Send Event A</button>
-    </div>
-
-    <!-- AJAX Card 2 -->
-    <div class="card">
-      <h2>AJAX Event B</h2>
-      <p>Sends <code>XEvent-CardB</code> to <code>localhost:80</code>.</p>
-
-      <label for="ajaxInputB">Enter value for B:</label><br>
-      <input type="text" id="ajaxInputB" placeholder="Type something for B..." />
-      <br><br>
-      <button onclick="fetchFromServer('CardB')">Send Event B</button>
-    </div>
-
-    <!-- Counter Card -->
-    <div class="card">
-      <h2>Counter</h2>
-      <p id="counterValue">0</p>
-      <button onclick="changeCounter(1)">+1</button>
-      <button onclick="changeCounter(-1)">-1</button>
-      <button onclick="resetCounter()">Reset</button>
-      <button onclick="sendCounter()">Send Count to Viewport</button>
-    </div>
-
-<!-- Interface Options Card -->
-<div class="card">
-  <h2>Interface Options</h2>
-  <p>Choose a style for the busy overlay spinner.</p>
-  <select id="spinnerChoice" onchange="setSpinnerType(this.value)">
-    <option value="ring" selected>Ring Spinner</option>
-    <option value="dual">Dual Ring</option>
-    <option value="dots">Bouncing Dots</option>
-    <option value="pulse">Pulsing Dot</option>
-    <option value="bar">Loading Bar</option>
-  </select>
-  <br><br>
-  <button onclick="toggleDarkMode()">Toggle Dark Mode</button>
-</div>
   </main>
 
   <footer>
@@ -423,12 +452,10 @@
       document.getElementById("busyOverlay").classList.remove("active");
     }
 
-    function fetchFromServer(eventName) {
-      const inputId = eventName === "CardA" ? "ajaxInputA" : "ajaxInputB";
-      const value = document.getElementById(inputId).value;
-      //const url = "http://localhost:8081/?event=XEvent-" + eventName + "&value=" + encodeURIComponent(value);
-      //const url = "http://localhost:80/?event=XEvent-" + eventName + "&value=" + encodeURIComponent(value);
-      const url = "http://localhost:80/" + encodeURIComponent(value);
+    function fetchFromServerWithNoValue(eventName) {
+      //const inputId = eventName === "CardA" ? "ajaxInputA" : "ajaxInputB";
+      //const value = document.getElementById(inputId).value;
+      const url = "http://localhost:80/?event=XEvent-home" + eventName;
 
       showOverlay();
       fetch(url)
@@ -447,26 +474,42 @@
         .finally(() => {
           hideOverlay();
         });
-    }
+      }
+
+      function fetchFromServerWithSinlgeValue(inputId, eventName) {
+          //const inputId = eventName === "CardA" ? "ajaxInputA" : "ajaxInputB";
+          const value = document.getElementById(inputId).value;
+          const url = "http://localhost:80/?event=XEvent-" + eventName + "&value=" + encodeURIComponent(value);
+
+          showOverlay();
+          fetch(url)
+              .then(response => {
+                  if (!response.ok) {
+                      throw new Error("Network response was not ok: " + response.statusText);
+                  }
+                  return response.text();
+              })
+              .then(html => {
+                  updateViewport(html);
+              })
+              .catch(error => {
+                  updateViewport("❌ Error fetching from server: " + error.message);
+              })
+              .finally(() => {
+                  hideOverlay();
+              });
+      }
 
     function testOverlay() {
       showOverlay();
       setTimeout(hideOverlay, 5000);
     }
 
-    // --- Counter ---
-    let counter = 0;
-    function changeCounter(amount) {
-      counter += amount;
-      document.getElementById("counterValue").innerText = counter;
-    }
-    function resetCounter() {
-      counter = 0;
-      document.getElementById("counterValue").innerText = counter;
-    }
-    function sendCounter() {
-      updateViewport("🔢 Counter value: " + counter);
-    }
+    // --- Gear Dropdown ---
+function toggleGearOptions() {
+    const options = document.getElementById("gearOptions");
+    options.classList.toggle("active");
+}
   </script>
 </body>
 </html>
